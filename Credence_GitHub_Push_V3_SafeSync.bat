@@ -1,8 +1,10 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Credence - GitHub Project Push
+title Credence - GitHub Project Push V2
 
 rem Run in the folder where this BAT file is saved, not the launch folder.
+rem Reset an inherited error level before the folder check.
+cmd.exe /d /c exit 0
 pushd "%~dp0"
 if errorlevel 1 (
     echo ERROR: Unable to open the project folder.
@@ -13,7 +15,7 @@ setlocal EnableDelayedExpansion
 set "RESULT=1"
 
 echo ============================================================
-echo          CREDENCE - GIT PROJECT UPLOAD
+echo          CREDENCE - GIT PROJECT UPLOAD V2
 echo ============================================================
 echo.
 echo Project folder:
@@ -156,6 +158,8 @@ echo generated reports, logs, screenshots and local environment files.
 choice /c YN /n /m "Create the recommended Python QA .gitignore? [Y/N]: "
 if errorlevel 2 goto StageReview
 if not errorlevel 1 goto StageReview
+rem CHOICE returns 1 for Yes. Reset it before checking file creation.
+cmd.exe /d /c exit 0
 (
     echo # Python cache and virtual environments
     echo __pycache__/
@@ -177,7 +181,10 @@ if not errorlevel 1 goto StageReview
     echo .env
     echo .env.*
 ) > ".gitignore"
-if errorlevel 1 goto GitError
+if errorlevel 1 goto IgnoreError
+if not exist ".gitignore" goto IgnoreError
+findstr /x /l /c:"__pycache__/" ".gitignore" >nul
+if errorlevel 1 goto IgnoreError
 echo Created .gitignore.
 echo Already tracked files are not removed automatically.
 
@@ -250,13 +257,39 @@ choice /c YN /n /m "Do you want to PUSH to GitHub now? [Y/N]: "
 if errorlevel 2 goto Cancelled
 if not errorlevel 1 goto Cancelled
 echo.
+echo [SYNC] Fetching the latest GitHub history before pushing...
+echo ^> git fetch origin
+git fetch origin
+if errorlevel 1 (
+    echo.
+    echo ERROR: Could not fetch from GitHub. Check internet access and GitHub authentication.
+    goto Finish
+)
+
+git show-ref --verify --quiet "refs/remotes/origin/!BRANCH!"
+if errorlevel 1 goto PushAfterSync
+
+echo A remote branch named "!BRANCH!" exists.
+echo Integrating its commits with your local branch...
+echo ^> git merge --no-edit --allow-unrelated-histories "origin/!BRANCH!"
+git merge --no-edit --allow-unrelated-histories "origin/!BRANCH!"
+if errorlevel 1 (
+    echo.
+    echo MERGE NEEDS ATTENTION.
+    echo Git could not automatically combine the local and GitHub changes.
+    echo Resolve the conflicts in PyCharm, then run this BAT file again.
+    echo Do not use force push.
+    goto Finish
+)
+
+:PushAfterSync
+echo.
 echo ^> git push -u origin "!BRANCH!"
 git push -u origin "!BRANCH!"
 if errorlevel 1 (
     echo.
-    echo PUSH FAILED. Check GitHub login, write access, branch and remote history.
-    echo If the remote already contains commits, fetch and review them manually.
-    echo No commits were overwritten by a force push.
+    echo PUSH FAILED. Check GitHub login, write access, branch and remote status.
+    echo No force push was performed.
     goto Finish
 )
 echo.
@@ -272,6 +305,11 @@ echo.
 echo CANCELLED. No push was performed.
 echo Any local configuration, staged files or commits remain unchanged by cancellation.
 set "RESULT=0"
+goto Finish
+
+:IgnoreError
+echo.
+echo ERROR: Unable to create or verify .gitignore. Check folder permissions.
 goto Finish
 
 :GitError
