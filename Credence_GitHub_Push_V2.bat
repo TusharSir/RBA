@@ -257,13 +257,39 @@ choice /c YN /n /m "Do you want to PUSH to GitHub now? [Y/N]: "
 if errorlevel 2 goto Cancelled
 if not errorlevel 1 goto Cancelled
 echo.
+echo [SYNC] Fetching the latest GitHub history before pushing...
+echo ^> git fetch origin
+git fetch origin
+if errorlevel 1 (
+    echo.
+    echo ERROR: Could not fetch from GitHub. Check internet access and GitHub authentication.
+    goto Finish
+)
+
+git show-ref --verify --quiet "refs/remotes/origin/!BRANCH!"
+if errorlevel 1 goto PushAfterSync
+
+echo A remote branch named "!BRANCH!" exists.
+echo Integrating its commits with your local branch...
+echo ^> git merge --no-edit --allow-unrelated-histories "origin/!BRANCH!"
+git merge --no-edit --allow-unrelated-histories "origin/!BRANCH!"
+if errorlevel 1 (
+    echo.
+    echo MERGE NEEDS ATTENTION.
+    echo Git could not automatically combine the local and GitHub changes.
+    echo Resolve the conflicts in PyCharm, then run this BAT file again.
+    echo Do not use force push.
+    goto Finish
+)
+
+:PushAfterSync
+echo.
 echo ^> git push -u origin "!BRANCH!"
 git push -u origin "!BRANCH!"
 if errorlevel 1 (
     echo.
-    echo PUSH FAILED. Check GitHub login, write access, branch and remote history.
-    echo If the remote already contains commits, fetch and review them manually.
-    echo No commits were overwritten by a force push.
+    echo PUSH FAILED. Check GitHub login, write access, branch and remote status.
+    echo No force push was performed.
     goto Finish
 )
 echo.
