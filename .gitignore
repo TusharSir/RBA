@@ -1,0 +1,19 @@
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+# IDE settings
+/.idea/
+/.vscode/
+# Generated QA artifacts
+/AllureReports/
+/HTMLReports/
+/Logs/
+/Screenshots/
+/Installation_Report.txt
+# Local environment files
+.env
+.env.*
