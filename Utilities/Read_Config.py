@@ -31,5 +31,20 @@ class ReadConfigClass:
         create_user_url = config.get("app urls", "create_user_url")
         return create_user_url
 
+    @staticmethod
+    def get_create_account_url():
+        return config.get('common', 'create_account_url')
+
+    @staticmethod
+    def get_view_accounts_url():
+        return config.get("common", "view_accounts_url")
+
+    @staticmethod
+    def get_search_accounts_url():
+        return config.get("common", "search_accounts_url")
+
+    @staticmethod
+    def get_edit_account_url():
+        return config.get("common", "edit_account_url")
 
 
